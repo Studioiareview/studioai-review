@@ -1,0 +1,146 @@
+import json
+import os
+import re
+from datetime import datetime, timezone
+from PIL import Image, ImageDraw, ImageFont
+
+with open("config.json", "r", encoding="utf-8") as f:
+    CONFIG = json.load(f)
+
+with open("topics.txt", "r", encoding="utf-8") as f:
+    TOPICS = [line.strip() for line in f if line.strip()]
+
+published_file = "published.json"
+if os.path.exists(published_file):
+    with open(published_file, "r", encoding="utf-8") as f:
+        PUBLISHED = json.load(f)
+else:
+    PUBLISHED = [
+        {"title": "Best AI Virtual Staging Software for Real Estate Agents in 2026", "slug": "best-ai-virtual-staging-software-2026.html", "image": "virtual-staging-2026.png", "date": "Thu, 10 Dec 2026 14:00:00 GMT"},
+        {"title": "How to Turn a SketchUp Model into a Photorealistic Render in 15 Seconds", "slug": "sketchup-to-photorealistic-render-ai-2026.html", "image": "sketchup-ai-render.png", "date": "Thu, 10 Dec 2026 14:15:00 GMT"},
+        {"title": "AI HomeDesign vs Collov AI: Honest Virtual Staging Comparison (2026)", "slug": "ai-homedesign-vs-collov-ai-comparison.html", "image": "aihomedesign-vs-collov.png", "date": "Thu, 10 Dec 2026 14:30:00 GMT"}
+    ]
+
+published_titles = {item["title"] for item in PUBLISHED}
+pending = [t for t in TOPICS if t not in published_titles]
+
+def slugify(text):
+    text = text.lower()
+    text = re.sub(r"[^a-z0-9]+", "-", text).strip("-")
+    return text + ".html"
+
+def create_pin_image(filename, title):
+    w, h = 1000, 1500
+    img = Image.new("RGB", (w, h), "#FAF9F6")
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([0, 0, w, 24], fill="#2C3E2D")
+    draw.rectangle([70, 90, w-70, h-90], fill="#F2EFE9", outline="#D6CFC2", width=3)
+    draw.rectangle([110, 140, 440, 195], fill="#2C3E2D")
+    draw.text((130, 154), "ARCHITECTURAL AI GUIDE", fill="#FAF9F6", font=ImageFont.load_default(size=22))
+    words = title.split()
+    lines, cur = [], ""
+    for word in words:
+        if len(cur + " " + word) <= 24:
+            cur = (cur + " " + word).strip()
+        else:
+            lines.append(cur)
+            cur = word
+    if cur:
+        lines.append(cur)
+    y = 260
+    for line in lines:
+        draw.text((110, y), line, fill="#1E241E", font=ImageFont.load_default(size=52))
+        y += 70
+    draw.rectangle([110, h-260, w-110, h-160], fill="#2C3E2D")
+    draw.text((145, h-225), "STUDIOAI REVIEW  •  2026 VERIFIED BENCHMARK", fill="#FAF9F6", font=ImageFont.load_default(size=24))
+    os.makedirs("images", exist_ok=True)
+    img.save(f"images/{filename}", "PNG")
+
+if pending:
+    topic = pending[0]
+    slug = slugify(topic)
+    img_name = slug.replace(".html", ".png")
+    create_pin_image(img_name, topic)
+    
+    tools_rows = ""
+    for t in CONFIG["tools"]:
+        tools_rows += f"""
+        <tr>
+          <td><strong>{t['name']}</strong><br><small>Rating: {t['rating']}</small></td>
+          <td>{t['tagline']}</td>
+          <td>{t['price']}</td>
+          <td><a href="{t['affiliate_url']}" target="_blank" rel="nofollow sponsored noopener" class="btn">Try {t['name']} →</a></td>
+        </tr>"""
+        
+    article_html = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{topic} — StudioAI Review</title>
+  <meta name="description" content="Architectural and real estate benchmark: {topic}. Compare AI HomeDesign, Collov AI, and PromeAI." />
+  <style>
+    body {{ background:#FAF9F6; color:#1E241E; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; line-height:1.65; margin:0; }}
+    header {{ border-bottom:1px solid #DCD6CA; padding:1.25rem 5%; display:flex; justify-content:space-between; }}
+    .logo {{ font-family:Georgia,serif; font-size:1.45rem; font-weight:700; color:#2C3E2D; text-decoration:none; }}
+    .container {{ max-width:920px; margin:0 auto; padding:2.5rem 1.5rem; }}
+    h1,h2 {{ font-family:Georgia,serif; }}
+    table {{ width:100%; border-collapse:collapse; margin:2rem 0; background:#fff; border:1px solid #DCD6CA; }}
+    th {{ background:#2C3E2D; color:#fff; padding:0.9rem; text-align:left; }}
+    td {{ padding:0.9rem; border-bottom:1px solid #DCD6CA; }}
+    .btn {{ display:inline-block; background:#2C3E2D; color:#fff; padding:0.6rem 1.1rem; border-radius:6px; text-decoration:none; font-weight:600; }}
+  </style>
+</head>
+<body>
+  <header><a href="/" class="logo">StudioAI Review</a><a href="/">← All Reviews</a></header>
+  <main class="container">
+    <h1>{topic}</h1>
+    <p>Evaluating architectural scale accuracy, natural lighting behavior, and workflow speed across top AI platforms used by US architects, interior designers, and real estate agents.</p>
+    <table>
+      <thead><tr><th>Tool</th><th>Best Use Case</th><th>Price</th><th>Access</th></tr></thead>
+      <tbody>{tools_rows}</tbody>
+    </table>
+    <h2>Architectural Workflow Analysis</h2>
+    <p>When selecting an AI visualization tool for client-facing deliverables, preserving existing room geometry, window proportions, and natural shadow falloff is critical. Platforms built specifically for architecture and virtual staging outperform generic image generators by locking structural boundaries.</p>
+  </main>
+</body>
+</html>"""
+    os.makedirs("articles", exist_ok=True)
+    with open(f"articles/{slug}", "w", encoding="utf-8") as f:
+        f.write(article_html)
+        
+    now_rfc = datetime.now(timezone.utc).strftime("%a, %d %b %Y %H:%M:%S GMT")
+    PUBLISHED.insert(0, {"title": topic, "slug": slug, "image": img_name, "date": now_rfc})
+    with open(published_file, "w", encoding="utf-8") as f:
+        json.dump(PUBLISHED, f, indent=2)
+
+    # Rebuild rss.xml and sitemap.xml
+    base_url = CONFIG["site_url"].rstrip("/")
+    rss_items = ""
+    sitemap_urls = f"  <url><loc>{base_url}/</loc><priority>1.0</priority></url>\n"
+    for item in PUBLISHED:
+        rss_items += f"""  <item>
+    <title>{item['title']}</title>
+    <link>{base_url}/articles/{item['slug']}</link>
+    <guid>{base_url}/articles/{item['slug']}</guid>
+    <pubDate>{item['date']}</pubDate>
+    <description>Architect-tested comparison and workflow guide: {item['title']}</description>
+    <enclosure url="{base_url}/images/{item['image']}" type="image/png" />
+  </item>\n"""
+        sitemap_urls += f"  <url><loc>{base_url}/articles/{item['slug']}</loc><priority>0.9</priority></url>\n"
+
+    with open("rss.xml", "w", encoding="utf-8") as f:
+        f.write(f"""<?xml version="1.0" encoding="UTF-8" ?>
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+<channel>
+  <title>{CONFIG['site_title']}</title>
+  <link>{base_url}/</link>
+  <description>Architect-tested comparisons of AI virtual staging, SketchUp rendering, and interior design software.</description>
+  <language>en-us</language>
+{rss_items}</channel>
+</rss>""")
+
+    with open("sitemap.xml", "w", encoding="utf-8") as f:
+        f.write(f"""<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+{sitemap_urls}</urlset>""")

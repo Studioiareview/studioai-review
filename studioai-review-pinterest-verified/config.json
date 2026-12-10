@@ -1,0 +1,31 @@
+{
+  "site_title": "StudioAI Review — Architectural & Interior Design AI Tools",
+  "site_url": "https://studioai-review.altum.workers.dev",
+  "author": "Architectural Tech Lab",
+  "tools": [
+    {
+      "id": "aihomedesign",
+      "name": "AI HomeDesign",
+      "tagline": "Best for Real Estate Virtual Staging & Listing Photo Enhancement",
+      "price": "From $19/mo",
+      "rating": "4.9/5",
+      "affiliate_url": "https://aihomedesign.com/?via=jessica-padua"
+    },
+    {
+      "id": "collov",
+      "name": "Collov AI",
+      "tagline": "Fastest Multi-Angle Virtual Staging & Furniture Replacement",
+      "price": "From $16/mo",
+      "rating": "4.8/5",
+      "affiliate_url": "https://collov.ai/?via=jessica-padua"
+    },
+    {
+      "id": "promeai",
+      "name": "PromeAI",
+      "tagline": "Best for Architects: SketchUp & 3D Massing to Realistic Render",
+      "price": "Free tier / From $19/mo",
+      "rating": "4.9/5",
+      "affiliate_url": "https://www.promeai.pro/?vsource=i_wg5bc7s5s7"
+    }
+  ]
+}

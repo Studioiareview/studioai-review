@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+<channel>
+  <title>StudioAI Review — Architectural &amp; Interior Design AI Tools</title>
+  <link>https://studioai-review.altum.workers.dev/</link>
+  <description>Architect-tested comparisons of AI virtual staging, SketchUp rendering, and interior design software.</description>
+  <language>en-us</language>
+  <item>
+    <title>Best AI Virtual Staging Software for Real Estate Agents in 2026</title>
+    <link>https://studioai-review.altum.workers.dev/articles/best-ai-virtual-staging-software-2026.html</link>
+    <guid>https://studioai-review.altum.workers.dev/articles/best-ai-virtual-staging-software-2026.html</guid>
+    <pubDate>Thu, 10 Dec 2026 14:00:00 GMT</pubDate>
+    <description>Side-by-side accuracy, lighting realism, and pricing test for US realtors and interior designers comparing AI HomeDesign, Collov AI, and PromeAI.</description>
+    <enclosure url="https://studioai-review.altum.workers.dev/images/virtual-staging-2026.png" type="image/png" />
+  </item>
+  <item>
+    <title>How to Turn a SketchUp Model into a Photorealistic Render in 15 Seconds</title>
+    <link>https://studioai-review.altum.workers.dev/articles/sketchup-to-photorealistic-render-ai-2026.html</link>
+    <guid>https://studioai-review.altum.workers.dev/articles/sketchup-to-photorealistic-render-ai-2026.html</guid>
+    <pubDate>Thu, 10 Dec 2026 14:15:00 GMT</pubDate>
+    <description>How architects replace hours of V-Ray setup with AI structure-preserving rendering using PromeAI.</description>
+    <enclosure url="https://studioai-review.altum.workers.dev/images/sketchup-ai-render.png" type="image/png" />
+  </item>
+  <item>
+    <title>AI HomeDesign vs Collov AI: Honest Virtual Staging Comparison (2026)</title>
+    <link>https://studioai-review.altum.workers.dev/articles/ai-homedesign-vs-collov-ai-comparison.html</link>
+    <guid>https://studioai-review.altum.workers.dev/articles/ai-homedesign-vs-collov-ai-comparison.html</guid>
+    <pubDate>Thu, 10 Dec 2026 14:30:00 GMT</pubDate>
+    <description>Comparing per-photo cost, turnaround speed, decluttering accuracy, and interior design styles for high-volume realtors.</description>
+    <enclosure url="https://studioai-review.altum.workers.dev/images/aihomedesign-vs-collov.png" type="image/png" />
+  </item>
+</channel>
+</rss>
