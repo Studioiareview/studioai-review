@@ -1,7 +1,10 @@
+import hashlib
 import html
+import io
 import json
 import os
 import re
+import urllib.request
 from datetime import datetime, timezone
 from PIL import Image, ImageDraw, ImageFont
 
@@ -37,6 +40,22 @@ else:
         },
     ]
 
+# Curated high-resolution architectural & interior photography URLs (vertical 2:3 crop)
+ARCHITECTURAL_BACKGROUNDS = [
+    "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=1000&h=1500&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1000&h=1500&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=1000&h=1500&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=1000&h=1500&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=1000&h=1500&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1556911220-bff31c812dba?w=1000&h=1500&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?w=1000&h=1500&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1615529182904-14819c35db37?w=1000&h=1500&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1600121848594-d8644e57abab?w=1000&h=1500&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1600573472591-ee6b68d14c68?w=1000&h=1500&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1617806118233-18e1de247200?w=1000&h=1500&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1600607687644-c7171b42498f?w=1000&h=1500&fit=crop&q=85",
+]
+
 published_titles = {item["title"] for item in PUBLISHED}
 pending = [t for t in TOPICS if t not in published_titles]
 
@@ -51,30 +70,82 @@ def xml_safe(text):
     return html.escape(str(text), quote=True)
 
 
-def create_pin_image(filename, title):
-    w, h = 1000, 1500
-    img = Image.new("RGB", (w, h), "#FAF9F6")
-    draw = ImageDraw.Draw(img)
-    draw.rectangle([0, 0, w, 24], fill="#2C3E2D")
-    draw.rectangle([70, 90, w - 70, h - 90], fill="#F2EFE9", outline="#D6CFC2", width=3)
-    draw.rectangle([110, 140, 440, 195], fill="#2C3E2D")
-    draw.text((130, 154), "ARCHITECTURAL AI GUIDE", fill="#FAF9F6", font=ImageFont.load_default(size=22))
+def wrap_lines(title, max_chars=26):
     words = title.split()
     lines, cur = [], ""
     for word in words:
-        if len(cur + " " + word) <= 24:
+        if len(cur + " " + word) <= max_chars:
             cur = (cur + " " + word).strip()
         else:
-            lines.append(cur)
+            if cur:
+                lines.append(cur)
             cur = word
     if cur:
         lines.append(cur)
-    y = 260
-    for line in lines:
-        draw.text((110, y), line, fill="#1E241E", font=ImageFont.load_default(size=52))
-        y += 70
-    draw.rectangle([110, h - 260, w - 110, h - 160], fill="#2C3E2D")
-    draw.text((145, h - 225), "STUDIOAI REVIEW  •  2026 VERIFIED BENCHMARK", fill="#FAF9F6", font=ImageFont.load_default(size=24))
+    return lines[:4]
+
+
+def fetch_background_photo(title, w, h):
+    idx = int(hashlib.md5(title.encode("utf-8")).hexdigest(), 16) % len(ARCHITECTURAL_BACKGROUNDS)
+    url = ARCHITECTURAL_BACKGROUNDS[idx]
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            data = resp.read()
+        photo = Image.open(io.BytesIO(data)).convert("RGB")
+        return photo.resize((w, h), Image.Resampling.LANCZOS)
+    except Exception:
+        return None
+
+
+def create_pin_image(filename, title):
+    w, h = 1000, 1500
+    photo = fetch_background_photo(title, w, h)
+    lines = wrap_lines(title, max_chars=25)
+
+    if photo is not None:
+        img = photo.convert("RGBA")
+        overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(overlay)
+
+        # Subtle top badge
+        draw.rounded_rectangle([60, 60, 465, 118], radius=12, fill=(44, 62, 45, 235))
+        draw.text((85, 76), "ARCHITECTURAL AI BENCHMARK", fill=(250, 249, 246, 255), font=ImageFont.load_default(size=22))
+
+        # Editorial bottom card over photo
+        card_height = 175 + len(lines) * 68
+        card_top = h - card_height - 55
+        draw.rounded_rectangle([55, card_top, w - 55, h - 55], radius=24, fill=(250, 249, 246, 245))
+        draw.rectangle([55, card_top, w - 55, card_top + 14], fill=(44, 62, 45, 255))
+
+        y = card_top + 48
+        for line in lines:
+            draw.text((95, y), line, fill=(30, 36, 30, 255), font=ImageFont.load_default(size=50))
+            y += 66
+
+        draw.text(
+            (95, h - 115),
+            "STUDIOAI REVIEW  •  2026 TESTED COMPARISON",
+            fill=(44, 62, 45, 255),
+            font=ImageFont.load_default(size=22),
+        )
+
+        img = Image.alpha_composite(img, overlay).convert("RGB")
+    else:
+        # Fallback clean editorial layout if offline
+        img = Image.new("RGB", (w, h), "#FAF9F6")
+        draw = ImageDraw.Draw(img)
+        draw.rectangle([0, 0, w, 24], fill="#2C3E2D")
+        draw.rectangle([70, 90, w - 70, h - 90], fill="#F2EFE9", outline="#D6CFC2", width=3)
+        draw.rectangle([110, 140, 440, 195], fill="#2C3E2D")
+        draw.text((130, 154), "ARCHITECTURAL AI GUIDE", fill="#FAF9F6", font=ImageFont.load_default(size=22))
+        y = 260
+        for line in lines:
+            draw.text((110, y), line, fill="#1E241E", font=ImageFont.load_default(size=52))
+            y += 70
+        draw.rectangle([110, h - 260, w - 110, h - 160], fill="#2C3E2D")
+        draw.text((145, h - 225), "STUDIOAI REVIEW  •  2026 VERIFIED BENCHMARK", fill="#FAF9F6", font=ImageFont.load_default(size=24))
+
     os.makedirs("images", exist_ok=True)
     img.save(f"images/{filename}", "PNG")
 
