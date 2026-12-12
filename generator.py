@@ -150,6 +150,15 @@ def create_pin_image(filename, title):
     img.save(f"images/{filename}", "PNG")
 
 
+def upgrade_legacy_images():
+    os.makedirs("images", exist_ok=True)
+    for item in PUBLISHED:
+        img_path = os.path.join("images", item["image"])
+        # Old text-only card images are ~50 KB; photo-backed Pins are > 500 KB
+        if not os.path.exists(img_path) or os.path.getsize(img_path) < 250_000:
+            create_pin_image(item["image"], item["title"])
+
+
 def rebuild_feeds():
     base_url = CONFIG["site_url"].rstrip("/")
     safe_site_title = xml_safe(CONFIG.get("site_title", "StudioAI Review"))
@@ -248,5 +257,7 @@ if pending:
     with open(published_file, "w", encoding="utf-8") as f:
         json.dump(PUBLISHED, f, indent=2)
 
+upgrade_legacy_images()
 rebuild_feeds()
+
 
