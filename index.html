@@ -67,8 +67,48 @@ nav a:hover { color: var(--olive); }
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 3rem 2.5rem;
+  padding: 2.5rem;
   margin-bottom: 3rem;
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 2.25rem;
+  align-items: center;
+}
+.hero-visual {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(30, 36, 30, 0.04);
+}
+.hero-visual img {
+  width: 100%;
+  height: 245px;
+  object-fit: cover;
+  display: block;
+}
+.hero-caption {
+  padding: 0.65rem 0.9rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #FAF9F6;
+}
+.hero-caption strong {
+  color: var(--olive);
+  font-weight: 600;
+}
+@media (max-width: 768px) {
+  .hero {
+    grid-template-columns: 1fr;
+    padding: 1.75rem;
+  }
+  .hero-visual img {
+    height: 210px;
+  }
 }
 .hero-meta {
   display: flex;
@@ -218,12 +258,26 @@ footer {
 
   <main class="container">
     <section class="hero">
-      <div class="hero-meta">
-        <span class="badge">2026 Architect &amp; Realtor Benchmark</span>
-        <span class="updated-tag" id="last-updated">Updated continuously with 2026 field tests</span>
+      <div class="hero-content">
+        <div class="hero-meta">
+          <span class="badge">2026 Architect &amp; Realtor Benchmark</span>
+          <span class="updated-tag" id="last-updated">Updated continuously with 2026 field tests</span>
+        </div>
+        <h1>Best AI Tools for Interior Design, 3D Rendering &amp; Virtual Staging</h1>
+        <p class="lead" style="margin-bottom:0;">Tested from a practicing architect's perspective: evaluating natural lighting fidelity, furniture scale accuracy, SketchUp geometry preservation, and cost-per-project ROI for US design studios and real estate professionals.</p>
       </div>
-      <h1>Best AI Tools for Interior Design, 3D Rendering &amp; Virtual Staging</h1>
-      <p class="lead">Tested from a practicing architect's perspective: evaluating natural lighting fidelity, furniture scale accuracy, SketchUp geometry preservation, and cost-per-project ROI for US design studios and real estate professionals.</p>
+
+      <figure class="hero-visual">
+        <img
+          src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=900&amp;h=650&amp;fit=crop&amp;q=85"
+          alt="Architectural interior lighting and scale benchmark"
+          loading="eager"
+        />
+        <figcaption class="hero-caption">
+          <span><strong>Field Test:</strong> Daylight &amp; Scale Fidelity</span>
+          <span>2026 Studio Benchmark</span>
+        </figcaption>
+      </figure>
     </section>
 
     <div class="disclosure">
