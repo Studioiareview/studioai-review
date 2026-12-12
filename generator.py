@@ -239,7 +239,14 @@ if pending:
   </style>
 </head>
 <body>
-  <header><a href="/" class="logo">StudioAI Review</a><a href="/">← All Reviews</a></header>
+  <header> <header>
+  <a href="/" class="logo" style="display:flex;align-items:center;gap:10px;">
+    <img src="/images/logo.jpeg.jpeg" alt="StudioAI Review" style="height:36px;width:36px;border-radius:6px;object-fit:cover;" />
+    <span>StudioAI Review</span>
+  </a>
+  <a href="/">← All Reviews</a>
+</header>
+<a href="/" class="logo">StudioAI Review</a><a href="/">← All Reviews</a></header>
   <main class="container">
     <h1>{safe_topic_html}</h1>
     <p>Evaluating architectural scale accuracy, natural lighting behavior, and workflow speed across top AI platforms used by US architects, interior designers, and real estate agents.</p>
