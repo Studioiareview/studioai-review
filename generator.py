@@ -220,6 +220,8 @@ if pending:
     article_html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
+<link rel="icon" type="image/jpeg" href="/images/logo.jpeg.jpeg" />
+<meta property="og:image" content="https://studioai-review.altum.workers.dev/images/logo.jpeg.jpeg" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{safe_topic_html} — StudioAI Review</title>
