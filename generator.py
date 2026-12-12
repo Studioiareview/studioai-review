@@ -259,5 +259,30 @@ if pending:
 
 upgrade_legacy_images()
 rebuild_feeds()
+import urllib.request
+import json
+
+# Notificar IndexNow (Bing, DuckDuckGo, Yahoo) sobre o novo artigo
+indexnow_payload = json.dumps({
+    "host": "studioai-review.altum.workers.dev",
+    "key": "11818db792934c0cb2ecebd550adffff",
+    "keyLocation": "https://studioai-review.altum.workers.dev/11818db792934c0cb2ecebd550adffff.txt",
+    "urlList": [
+        f"https://studioai-review.altum.workers.dev/articles/{slug}.html",
+        "https://studioai-review.altum.workers.dev/"
+    ]
+}).encode("utf-8")
+
+req = urllib.request.Request(
+    "https://api.indexnow.org/indexnow",
+    data=indexnow_payload,
+    headers={"Content-Type": "application/json; charset=utf-8"},
+    method="POST"
+)
+try:
+    with urllib.request.urlopen(req, timeout=15) as res:
+        print(f"IndexNow ping enviado com sucesso: HTTP {res.status}")
+except Exception as e:
+    print(f"Aviso IndexNow: {e}")
 
 
