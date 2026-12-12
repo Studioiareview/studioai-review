@@ -198,10 +198,12 @@ def rebuild_feeds():
 {sitemap_urls}</urlset>""")
 
 
+new_article_slug = None
+
 if pending:
     topic = pending[0]
-    slug = slugify(topic)
-    img_name = slug.replace(".html", ".png")
+    new_article_slug = slugify(topic)
+    img_name = new_article_slug.replace(".html", ".png")
     create_pin_image(img_name, topic)
     safe_topic_html = html.escape(topic)
 
@@ -249,40 +251,37 @@ if pending:
 </body>
 </html>"""
     os.makedirs("articles", exist_ok=True)
-    with open(f"articles/{slug}", "w", encoding="utf-8") as f:
+    with open(f"articles/{new_article_slug}", "w", encoding="utf-8") as f:
         f.write(article_html)
 
     now_rfc = datetime.now(timezone.utc).strftime("%a, %d %b %Y %H:%M:%S GMT")
-    PUBLISHED.insert(0, {"title": topic, "slug": slug, "image": img_name, "date": now_rfc})
+    PUBLISHED.insert(0, {"title": topic, "slug": new_article_slug, "image": img_name, "date": now_rfc})
     with open(published_file, "w", encoding="utf-8") as f:
         json.dump(PUBLISHED, f, indent=2)
 
 upgrade_legacy_images()
 rebuild_feeds()
-import urllib.request
-import json
 
-# Notificar IndexNow (Bing, DuckDuckGo, Yahoo) sobre o novo artigo
-indexnow_payload = json.dumps({
-    "host": "studioai-review.altum.workers.dev",
-    "key": "11818db792934c0cb2ecebd550adffff",
-    "keyLocation": "https://studioai-review.altum.workers.dev/11818db792934c0cb2ecebd550adffff.txt",
-    "urlList": [
-        f"https://studioai-review.altum.workers.dev/articles/{slug}.html",
-        "https://studioai-review.altum.workers.dev/"
-    ]
-}).encode("utf-8")
+if new_article_slug:
+    base_url = CONFIG["site_url"].rstrip("/")
+    indexnow_payload = json.dumps({
+        "host": "studioai-review.altum.workers.dev",
+        "key": "11818db792934c0cb2ecebd550adffff",
+        "keyLocation": f"{base_url}/11818db792934c0cb2ecebd550adffff.txt",
+        "urlList": [
+            f"{base_url}/articles/{new_article_slug}",
+            f"{base_url}/",
+        ],
+    }).encode("utf-8")
 
-req = urllib.request.Request(
-    "https://api.indexnow.org/indexnow",
-    data=indexnow_payload,
-    headers={"Content-Type": "application/json; charset=utf-8"},
-    method="POST"
-)
-try:
-    with urllib.request.urlopen(req, timeout=15) as res:
-        print(f"IndexNow ping enviado com sucesso: HTTP {res.status}")
-except Exception as e:
-    print(f"Aviso IndexNow: {e}")
-
-
+    req = urllib.request.Request(
+        "https://api.indexnow.org/indexnow",
+        data=indexnow_payload,
+        headers={"Content-Type": "application/json; charset=utf-8"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as res:
+            print(f"IndexNow ping enviado com sucesso: HTTP {res.status}")
+    except Exception as e:
+        print(f"Aviso IndexNow: {e}")
