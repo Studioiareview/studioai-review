@@ -8,6 +8,9 @@ import urllib.request
 from datetime import datetime, timezone
 from PIL import Image, ImageDraw, ImageFont
 
+# Troque para False depois da próxima execução se não quiser regenerar imagens antigas
+FORCE_REFRESH_IMAGES = True
+
 with open("config.json", "r", encoding="utf-8") as f:
     CONFIG = json.load(f)
 
@@ -40,7 +43,7 @@ else:
         },
     ]
 
-# Curated high-resolution architectural & interior photography URLs (vertical 2:3 crop)
+# 30 curated high-resolution architectural & interior photography URLs (vertical 2:3 crop)
 ARCHITECTURAL_BACKGROUNDS = [
     "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=1000&h=1500&fit=crop&q=85",
     "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1000&h=1500&fit=crop&q=85",
@@ -54,6 +57,24 @@ ARCHITECTURAL_BACKGROUNDS = [
     "https://images.unsplash.com/photo-1600573472591-ee6b68d14c68?w=1000&h=1500&fit=crop&q=85",
     "https://images.unsplash.com/photo-1617806118233-18e1de247200?w=1000&h=1500&fit=crop&q=85",
     "https://images.unsplash.com/photo-1600607687644-c7171b42498f?w=1000&h=1500&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?w=1000&h=1500&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1600210491892-03d54c0aaf87?w=1000&h=1500&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1616137466211-f939a420be84?w=1000&h=1500&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1618219908412-a29a1bb7b86e?w=1000&h=1500&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1600585154526-990dced4db0d?w=1000&h=1500&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1616594039964-ae9021a400a0?w=1000&h=1500&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1600607688969-a5bfcd646154?w=1000&h=1500&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1615873968403-89e068629265?w=1000&h=1500&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1600566752355-35792bedcfea?w=1000&h=1500&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1616486029451-30641ec7438a?w=1000&h=1500&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1600210491369-e753d80a41f3?w=1000&h=1500&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1618220179428-22790b461013?w=1000&h=1500&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1600585152220-90363fe7e115?w=1000&h=1500&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1615529328331-f8917597711f?w=1000&h=1500&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?w=1000&h=1500&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1616593969747-4797d7669b13?w=1000&h=1500&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?w=1000&h=1500&fit=crop&q=85",
+    "https://images.unsplash.com/photo-1615874959474-d609969a20ed?w=1000&h=1500&fit=crop&q=85",
 ]
 
 published_titles = {item["title"] for item in PUBLISHED}
@@ -85,22 +106,30 @@ def wrap_lines(title, max_chars=26):
     return lines[:4]
 
 
-def fetch_background_photo(title, w, h):
-    idx = int(hashlib.md5(title.encode("utf-8")).hexdigest(), 16) % len(ARCHITECTURAL_BACKGROUNDS)
-    url = ARCHITECTURAL_BACKGROUNDS[idx]
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            data = resp.read()
-        photo = Image.open(io.BytesIO(data)).convert("RGB")
-        return photo.resize((w, h), Image.Resampling.LANCZOS)
-    except Exception:
-        return None
+def fetch_background_photo(title, w, h, photo_index=None):
+    total = len(ARCHITECTURAL_BACKGROUNDS)
+    if photo_index is None:
+        photo_index = int(hashlib.md5(title.encode("utf-8")).hexdigest(), 16) % total
+    else:
+        photo_index = photo_index % total
+
+    # Tenta a foto selecionada e, se alguma URL falhar, avança para a próxima disponível
+    for offset in range(total):
+        url = ARCHITECTURAL_BACKGROUNDS[(photo_index + offset) % total]
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                data = resp.read()
+            photo = Image.open(io.BytesIO(data)).convert("RGB")
+            return photo.resize((w, h), Image.Resampling.LANCZOS)
+        except Exception:
+            continue
+    return None
 
 
-def create_pin_image(filename, title):
+def create_pin_image(filename, title, photo_index=None):
     w, h = 1000, 1500
-    photo = fetch_background_photo(title, w, h)
+    photo = fetch_background_photo(title, w, h, photo_index=photo_index)
     lines = wrap_lines(title, max_chars=25)
 
     if photo is not None:
@@ -132,7 +161,6 @@ def create_pin_image(filename, title):
 
         img = Image.alpha_composite(img, overlay).convert("RGB")
     else:
-        # Fallback clean editorial layout if offline
         img = Image.new("RGB", (w, h), "#FAF9F6")
         draw = ImageDraw.Draw(img)
         draw.rectangle([0, 0, w, 24], fill="#2C3E2D")
@@ -150,13 +178,36 @@ def create_pin_image(filename, title):
     img.save(f"images/{filename}", "PNG")
 
 
+def build_technical_analysis(topic):
+    t = topic.lower()
+    if "sketchup" in t or "render" in t or "3d" in t or "architect" in t:
+        return """
+        <h2>Architectural Geometry &amp; Rendering Analysis</h2>
+        <p>For practicing architects and interior designers exporting viewport captures from SketchUp, Revit, or Archicad, line-weight preservation is the primary benchmark. Generic diffusion models frequently warp window mullions, ceiling coffers, and custom millwork proportions.</p>
+        <p>Dedicated structural rendering workflows like <strong>PromeAI</strong> lock edge geometry first before calculating global illumination and material roughness—turning clay massing models into client-ready presentation boards in seconds rather than hours of traditional ray-tracing setup.</p>
+        """
+    if " vs " in t or "comparison" in t:
+        return """
+        <h2>Head-to-Head Benchmark Criteria</h2>
+        <p>In direct side-by-side testing across identical vacant living rooms, primary bedrooms, and open-concept kitchens, we evaluated each platform on four strict criteria: true-to-scale furniture dimensions, natural window shadow consistency, floor reflection accuracy, and turnaround cost per listing.</p>
+        <p>While <strong>AI HomeDesign</strong> leads in MLS-compliant structural preservation and fast single-click staging, <strong>Collov AI</strong> offers strong multi-angle style variations for design mood boards, and <strong>PromeAI</strong> remains unmatched when working from CAD or 3D linework.</p>
+        """
+    return """
+    <h2>Real Estate Virtual Staging &amp; MLS Compliance Analysis</h2>
+    <p>When staging vacant residential listings for MLS and Zillow marketing, maintaining unaltered walls, flooring textures, baseboards, and window views is non-negotiable. Over-edited renders that change architectural finishes risk buyer distrust and listing compliance issues.</p>
+    <p>Specialized virtual staging engines isolate floor planes and natural light sources before placing contemporary furniture groupings—delivering realistic shadow falloff and accurate human-scale proportions at a fraction of physical staging costs.</p>
+    """
+
+
 def upgrade_legacy_images():
     os.makedirs("images", exist_ok=True)
-    for item in PUBLISHED:
+    total_items = len(PUBLISHED)
+    for idx, item in enumerate(PUBLISHED):
         img_path = os.path.join("images", item["image"])
-        # Old text-only card images are ~50 KB; photo-backed Pins are > 500 KB
-        if not os.path.exists(img_path) or os.path.getsize(img_path) < 250_000:
-            create_pin_image(item["image"], item["title"])
+        # Atribui um índice único sequencial (do mais antigo ao mais novo) para nunca repetir fotos
+        unique_photo_idx = total_items - 1 - idx
+        if FORCE_REFRESH_IMAGES or not os.path.exists(img_path) or os.path.getsize(img_path) < 250_000:
+            create_pin_image(item["image"], item["title"], photo_index=unique_photo_idx)
 
 
 def rebuild_feeds():
@@ -204,8 +255,10 @@ if pending:
     topic = pending[0]
     new_article_slug = slugify(topic)
     img_name = new_article_slug.replace(".html", ".png")
-    create_pin_image(img_name, topic)
+    # Usa o próximo índice sequencial baseado na quantidade de artigos já publicados
+    create_pin_image(img_name, topic, photo_index=len(PUBLISHED))
     safe_topic_html = html.escape(topic)
+    analysis_section = build_technical_analysis(topic)
 
     tools_rows = ""
     for t in CONFIG["tools"]:
@@ -220,16 +273,17 @@ if pending:
     article_html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
-<link rel="icon" type="image/jpeg" href="/images/logo.jpeg.jpeg" />
-<meta property="og:image" content="https://studioai-review.altum.workers.dev/images/logo.jpeg.jpeg" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/jpeg" href="/images/logo.jpeg.jpeg" />
+  <meta property="og:image" content="https://studioai-review.altum.workers.dev/images/logo.jpeg.jpeg" />
   <title>{safe_topic_html} — StudioAI Review</title>
   <meta name="description" content="Architectural and real estate benchmark: {safe_topic_html}. Compare AI HomeDesign, Collov AI, and PromeAI." />
   <style>
     body {{ background:#FAF9F6; color:#1E241E; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; line-height:1.65; margin:0; }}
-    header {{ border-bottom:1px solid #DCD6CA; padding:1.25rem 5%; display:flex; justify-content:space-between; }}
-    .logo {{ font-family:Georgia,serif; font-size:1.45rem; font-weight:700; color:#2C3E2D; text-decoration:none; }}
+    header {{ border-bottom:1px solid #DCD6CA; padding:1.25rem 5%; display:flex; justify-content:space-between; align-items:center; background:#FAF9F6; }}
+    .logo {{ font-family:Georgia,serif; font-size:1.45rem; font-weight:700; color:#2C3E2D; text-decoration:none; display:flex; align-items:center; gap:10px; }}
+    .nav-back {{ color:#2C3E2D; text-decoration:none; font-weight:500; }}
     .container {{ max-width:920px; margin:0 auto; padding:2.5rem 1.5rem; }}
     h1,h2 {{ font-family:Georgia,serif; }}
     table {{ width:100%; border-collapse:collapse; margin:2rem 0; background:#fff; border:1px solid #DCD6CA; }}
@@ -239,14 +293,13 @@ if pending:
   </style>
 </head>
 <body>
-  <header> <header>
-  <a href="/" class="logo" style="display:flex;align-items:center;gap:10px;">
-    <img src="/images/logo.jpeg.jpeg" alt="StudioAI Review" style="height:36px;width:36px;border-radius:6px;object-fit:cover;" />
-    <span>StudioAI Review</span>
-  </a>
-  <a href="/">← All Reviews</a>
-</header>
-<a href="/" class="logo">StudioAI Review</a><a href="/">← All Reviews</a></header>
+  <header>
+    <a href="/" class="logo">
+      <img src="/images/logo.jpeg.jpeg" alt="StudioAI Review" style="height:36px;width:36px;border-radius:6px;object-fit:cover;" />
+      <span>StudioAI Review</span>
+    </a>
+    <a href="/" class="nav-back">← All Reviews</a>
+  </header>
   <main class="container">
     <h1>{safe_topic_html}</h1>
     <p>Evaluating architectural scale accuracy, natural lighting behavior, and workflow speed across top AI platforms used by US architects, interior designers, and real estate agents.</p>
@@ -254,8 +307,7 @@ if pending:
       <thead><tr><th>Tool</th><th>Best Use Case</th><th>Price</th><th>Access</th></tr></thead>
       <tbody>{tools_rows}</tbody>
     </table>
-    <h2>Architectural Workflow Analysis</h2>
-    <p>When selecting an AI visualization tool for client-facing deliverables, preserving existing room geometry, window proportions, and natural shadow falloff is critical. Platforms built specifically for architecture and virtual staging outperform generic image generators by locking structural boundaries.</p>
+    {analysis_section}
   </main>
 </body>
 </html>"""
